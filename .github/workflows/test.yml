@@ -14,9 +14,8 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up the environment
-        uses: ./.github/actions/setup-uv-env
+        uses: taradix/.github/actions/setup-uv-env@setup-uv-env-sync
         with:
-          python-version: "3.15"
           extras: check
 
       - name: Run check target
@@ -33,7 +32,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up the environment
-        uses: ./.github/actions/setup-uv-env
+        uses: taradix/.github/actions/setup-uv-env@setup-uv-env-sync
         with:
           python-version: ${{ matrix.python-version }}
           extras: test
@@ -58,9 +57,8 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up the environment
-        uses: ./.github/actions/setup-uv-env
+        uses: taradix/.github/actions/setup-uv-env@setup-uv-env-sync
         with:
-          python-version: "3.15"
           extras: test
 
       - name: Download coverage data
@@ -86,7 +84,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up the environment
-        uses: ./.github/actions/setup-uv-env
+        uses: taradix/.github/actions/setup-uv-env@setup-uv-env-sync
         with:
           extras: docs,test
 
