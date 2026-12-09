@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>taralog package &mdash; taralog 0.1.0 documentation</title>
+  <title>taralog package &mdash; taralog 1.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=01f34227"></script>
+      <script src="_static/documentation_options.js?v=8d563738"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -181,11 +181,12 @@ of source files:</p>
 <dt class="sig sig-object py" id="taralog.JsonFormatter">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">taralog.</span></span><span class="sig-name descname"><span class="pre">JsonFormatter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fmt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">datefmt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#taralog.JsonFormatter" title="Link to this definition"></a></dt>
 <dd><p>Bases: <a class="reference internal" href="#taralog.LoggerFormatter" title="taralog.LoggerFormatter"><code class="xref py py-class docutils literal notranslate"><span class="pre">LoggerFormatter</span></code></a></p>
-<p>Logger formatter with sensible defaults.</p>
+<p>Logger formatter of one JSON object per record, including the log context.</p>
 <dl class="py method">
-<dt class="sig sig-object py" id="taralog.JsonFormatter.formatMessage">
-<span class="sig-name descname"><span class="pre">formatMessage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#taralog.JsonFormatter.formatMessage" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="taralog.JsonFormatter.format">
+<span class="sig-name descname"><span class="pre">format</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#taralog.JsonFormatter.format" title="Link to this definition"></a></dt>
+<dd><p>Format the record, its context and its exception as a JSON object.</p>
+</dd></dl>
 
 </dd></dl>
 
@@ -203,6 +204,12 @@ of source files:</p>
 </dl>
 <p>Convert seconds since the Epoch to a time tuple expressing local time.
 When ‘seconds’ is not passed in, convert the current time instead.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="taralog.LoggerFormatter.formatMessage">
+<span class="sig-name descname"><span class="pre">formatMessage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#taralog.LoggerFormatter.formatMessage" title="Link to this definition"></a></dt>
+<dd><p>Format the message prefixed with the log context, if any.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -278,6 +285,8 @@ stdout with ‘-’ or a file handler.</p>
 <dt class="sig sig-object py" id="taralog.setup_logger">
 <span class="sig-prename descclassname"><span class="pre">taralog.</span></span><span class="sig-name descname"><span class="pre">setup_logger</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">handler</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">formatter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#taralog.setup_logger" title="Link to this definition"></a></dt>
 <dd><p>Set a Logger instance with a handler.</p>
+<p>Replaces the handler that an earlier call added, but leaves the
+handlers that others added, like pytest’s.</p>
 </dd></dl>
 
 </section>
