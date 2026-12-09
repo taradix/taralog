@@ -55,11 +55,24 @@ The log level and log file can then be used to setup the root logger like this:
 import json
 import logging
 import sys
+import threading
 from argparse import Action
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import ClassVar
+
+__all__ = [
+    "DEFAULT_LEVEL",
+    "JsonFormatter",
+    "LoggerFormatter",
+    "LoggerHandlerAction",
+    "LoggerLevelAction",
+    "logger_context",
+    "remove_log_context",
+    "set_log_context",
+    "setup_logger",
+]
 
 DEFAULT_LEVEL = logging.INFO
 
@@ -82,26 +95,38 @@ class LoggerFormatter(logging.Formatter):
         ct = self.converter(record.created)
         return ct.strftime(datefmt)
 
+    def formatMessage(self, record):
+        """Format the message prefixed with the log context, if any."""
+        ctx = getattr(record, "ctx", None)
+        if not ctx:
+            return super().formatMessage(record)
+
+        message = record.message
+        record.message = f"[{json.dumps(ctx, default=str)}] {message}"
+        try:
+            return super().formatMessage(record)
+        finally:
+            record.message = message
+
 
 class JsonFormatter(LoggerFormatter):
-    """Logger formatter with sensible defaults."""
+    """Logger formatter of one JSON object per record, including the log context."""
 
-    def __init__(self, fmt=None, datefmt=None):
-        """Initialize a formatter with default fmt and datefmt."""
-        if fmt is None:
-            fmt = "%(message)s"
-        super().__init__(fmt, datefmt)
-
-    def formatMessage(self, record):
+    def format(self, record):
+        """Format the record, its context and its exception as a JSON object."""
         data = {
+            **(getattr(record, "ctx", None) or {}),
             "Level": record.levelname,
-            "Message": record.msg,
+            "Message": record.getMessage(),
             "Name": record.name,
             "Timestamp": self.formatTime(record, self.datefmt),
-            **getattr(record, "ctx", {}),
         }
+        if record.exc_info:
+            data["Exception"] = self.formatException(record.exc_info)
+        if record.stack_info:
+            data["Stack"] = self.formatStack(record.stack_info)
 
-        return json.dumps(data)
+        return json.dumps(data, default=str)
 
 
 class LoggerHandlerAction(Action):
@@ -178,12 +203,17 @@ class LoggerLevelAction(Action):
 
 
 def setup_logger(level=DEFAULT_LEVEL, handler=None, formatter=None, name=None):
-    """Set a Logger instance with a handler."""
+    """Set a Logger instance with a handler.
+
+    Replaces the handler that an earlier call added, but leaves the
+    handlers that others added, like pytest's.
+    """
     logger = logging.getLogger(name)
     for old_handler in logger.handlers[:]:
-        old_handler.flush()
-        old_handler.close()
-        logger.removeHandler(old_handler)
+        if getattr(old_handler, "_taralog", False):
+            old_handler.flush()
+            old_handler.close()
+            logger.removeHandler(old_handler)
 
     if formatter is None:
         formatter = LoggerFormatter()
@@ -192,12 +222,18 @@ def setup_logger(level=DEFAULT_LEVEL, handler=None, formatter=None, name=None):
         handler = logging.StreamHandler()
 
     handler.setFormatter(formatter)
+    handler._taralog = True
     logger.addHandler(handler)
     logger.setLevel(level)
     return logger
 
 
+# The dict in the variable is never changed, only replaced, so asyncio tasks
+# and threads that copied the context don't see each other's changes.
 log_context_var = ContextVar("log_context_var", default=None)
+
+_factory_lock = threading.Lock()
+_factory_installed = False
 
 
 def _log_context_cls(cls):
@@ -206,38 +242,30 @@ def _log_context_cls(cls):
     class LogRecordContext(cls):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
-            self.ctx = log_context_var.get()
-
-        def getMessage(self):
-            msg = super().getMessage()
-            if self.ctx:
-                s = json.dumps(self.ctx)
-                msg = f"[{s}] {msg}"
-
-            return msg
+            self.ctx = log_context_var.get() or {}
 
     return LogRecordContext
 
 
 def _ensure_log_uses_context():
-    """Ensure the set log record factory includes context information."""
-    if log_context_var.get() is None:
-        log_context_var.set({})
-
-    log_factory = logging.getLogRecordFactory()
-    logging.setLogRecordFactory(_log_context_cls(log_factory))
+    """Ensure the log record factory records the context, wrapping it only once."""
+    global _factory_installed
+    with _factory_lock:
+        if not _factory_installed:
+            logging.setLogRecordFactory(_log_context_cls(logging.getLogRecordFactory()))
+            _factory_installed = True
 
 
 def set_log_context(ctx):
     """Set context to all log records."""
     _ensure_log_uses_context()
-    log_context_var.get().update(ctx)
+    log_context_var.set({**(log_context_var.get() or {}), **ctx})
 
 
 def remove_log_context(key):
     """Remove a log context from all log records."""
     _ensure_log_uses_context()
-    log_context_var.get().pop(key, None)
+    log_context_var.set({k: v for k, v in (log_context_var.get() or {}).items() if k != key})
 
 
 @contextmanager
@@ -245,9 +273,7 @@ def logger_context(ctx):
     """Context managed function to add log message context."""
     _ensure_log_uses_context()
 
-    current = log_context_var.get().copy()
-    current.update(ctx)
-    token = log_context_var.set(current)
+    token = log_context_var.set({**(log_context_var.get() or {}), **ctx})
 
     try:
         yield

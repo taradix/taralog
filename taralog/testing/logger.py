@@ -28,5 +28,5 @@ def logger_time(seconds=0.0):
     """
     with patch("logging.time.time") as mock_time, patch("logging.time.time_ns") as mock_time_ns:
         mock_time.return_value = seconds
-        mock_time_ns.return_value = seconds
+        mock_time_ns.return_value = int(seconds * 1e9)
         yield datetime.fromtimestamp(seconds, UTC)
