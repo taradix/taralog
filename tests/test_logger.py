@@ -1,16 +1,23 @@
 """Unit tests for the taralog module."""
 
+import asyncio
 import json
 import logging
 import sys
 from argparse import ArgumentParser
 from contextlib import contextmanager
+from datetime import datetime
 from io import StringIO
 
 import pytest
 from hamcrest import (
     assert_that,
+    contains_exactly,
+    contains_string,
+    equal_to,
     has_entries,
+    has_item,
+    has_length,
     has_properties,
     is_,
     matches_regexp,
@@ -26,6 +33,7 @@ from taralog import (
     set_log_context,
     setup_logger,
 )
+from taralog.testing.logger import logger_time
 
 DATE_PATTERN = r"\d{4}\-\d{2}\-\d{2} \d{2}:\d{2}:\d{2}\.\d{6}"
 
@@ -77,10 +85,7 @@ def test_logger_formatter_custom_fmt():
         logging.info(message)
         stream.seek(0)
 
-        assert_that(
-            stream.readline(),
-            f"{message}\n",
-        )
+        assert_that(stream.readline(), equal_to(f"{message}\n"))
 
 
 def test_logger_formatter_custom_datefmt():
@@ -286,10 +291,11 @@ def test_setup_logger_level(level, records, logger_handler):
 
     result = logger_handler.records
 
-    assert_that(result, records)
+    assert_that(result, contains_exactly(*records))
 
 
 def test_setup_logger_formatter(logger_handler):
+    """setup_logger should set the formatter on the handler."""
     message = "message"
     logger = setup_logger(logging.DEBUG, logger_handler, JsonFormatter())
     logger.debug(message)
@@ -308,56 +314,170 @@ def test_setup_logger_formatter(logger_handler):
     )
 
 
-def test_set_remove_log_context(logger_handler):
+def test_set_remove_log_context():
     """Logging context is set and removed from log entries."""
-    logging.info("Test log0")
-    set_log_context({"a": "1"})
-    logging.info("Test log1")
-    set_log_context({"b": "2"})
-    logging.info("Test log2")
-
-    # Remove the contexts
-    remove_log_context("a")
-    logging.info("Test log3")
-    remove_log_context("b")
-    logging.info("Test log4")
-
-    assert_that(
-        logger_handler.records,
-        [
-            has_properties(msg="Test log0"),
-            has_properties(msg='[{"a": "1"}] Test log1'),
-            has_properties(msg='[{"a": "1", "b": "2"}] Test log2'),
-            has_properties(msg='[{"b": "2"}] Test log3'),
-            has_properties(msg="Test log4"),
-        ],
-    )
-
-
-def test_logger_context(logger_handler):
-    """Logging contexts are added to log lines within the context only."""
-    logging.info("Test log0")
-
-    with logger_context({"a": "1"}):
+    with logger_stream(LoggerFormatter(fmt="%(message)s")) as stream:
+        logging.info("Test log0")
+        set_log_context({"a": "1"})
         logging.info("Test log1")
-        with logger_context({"b": "2"}):
-            logging.info("Test log2")
-            with logger_context({"a": "3"}):
-                logging.info("Test log3")
+        set_log_context({"b": "2"})
+        logging.info("Test log2")
+
+        # Remove the contexts
+        remove_log_context("a")
+        logging.info("Test log3")
+        remove_log_context("b")
         logging.info("Test log4")
-    logging.info("Test log5")
-    with logger_context({"a": "1", "b": "2"}):
-        logging.info("Test log6")
 
     assert_that(
-        logger_handler.records,
-        [
-            has_properties(msg="Test log0"),
-            has_properties(msg='[{"a": "1"}] Test log1'),
-            has_properties(msg='[{"a": "1", "b": "2"}] Test log2'),
-            has_properties(msg='[{"a": "3", "b": "2"}] Test log3'),
-            has_properties(msg='[{"a": "1"}] Test log4'),
-            has_properties(msg="Test log5"),
-            has_properties(msg='[{"a": "1", "b": "2"}] Test log6'),
-        ],
+        stream.getvalue().splitlines(),
+        contains_exactly(
+            "Test log0",
+            '[{"a": "1"}] Test log1',
+            '[{"a": "1", "b": "2"}] Test log2',
+            '[{"b": "2"}] Test log3',
+            "Test log4",
+        ),
     )
+
+
+def test_logger_context():
+    """Logging contexts are added to log lines within the context only."""
+    with logger_stream(LoggerFormatter(fmt="%(message)s")) as stream:
+        logging.info("Test log0")
+
+        with logger_context({"a": "1"}):
+            logging.info("Test log1")
+            with logger_context({"b": "2"}):
+                logging.info("Test log2")
+                with logger_context({"a": "3"}):
+                    logging.info("Test log3")
+            logging.info("Test log4")
+        logging.info("Test log5")
+        with logger_context({"a": "1", "b": "2"}):
+            logging.info("Test log6")
+
+    assert_that(
+        stream.getvalue().splitlines(),
+        contains_exactly(
+            "Test log0",
+            '[{"a": "1"}] Test log1',
+            '[{"a": "1", "b": "2"}] Test log2',
+            '[{"a": "3", "b": "2"}] Test log3',
+            '[{"a": "1"}] Test log4',
+            "Test log5",
+            '[{"a": "1", "b": "2"}] Test log6',
+        ),
+    )
+
+
+def test_logger_context_prefix_once():
+    """Repeated contexts should prefix a message with the context only once."""
+    with logger_stream(LoggerFormatter(fmt="%(message)s")) as stream:
+        for _ in range(3):
+            with logger_context({"a": "1"}):
+                pass
+        with logger_context({"a": "1"}):
+            logging.info("message")
+
+    assert_that(stream.getvalue(), equal_to('[{"a": "1"}] message\n'))
+
+
+def test_set_log_context_task_isolation():
+    """A context set in an asyncio task should not leak into another task."""
+
+    async def first():
+        set_log_context({"task": "first"})
+
+    async def second():
+        logging.info("second")
+
+    async def main():
+        await asyncio.gather(first(), second())
+
+    with logger_stream(LoggerFormatter(fmt="%(message)s")) as stream, logger_context({"app": "x"}):
+        asyncio.run(main())
+
+    assert_that(stream.getvalue().splitlines()[-1], equal_to('[{"app": "x"}] second'))
+
+
+def test_json_formatter_args():
+    """The JsonFormatter should merge the arguments into the message."""
+    with logger_stream(JsonFormatter()) as stream:
+        logging.info("created %s", "x")
+
+    assert_that(json.loads(stream.getvalue()), has_entries(Message="created x"))
+
+
+def test_json_formatter_exception():
+    """The JsonFormatter should put the traceback inside the JSON object."""
+    with logger_stream(JsonFormatter()) as stream:
+        logging.error("failed", exc_info=ValueError("boom"))
+
+    assert_that(json.loads(stream.getvalue()), has_entries(Exception=contains_string("ValueError: boom")))
+
+
+def test_json_formatter_stack():
+    """The JsonFormatter should put the stack inside the JSON object."""
+    with logger_stream(JsonFormatter()) as stream:
+        logging.info("message", stack_info=True)
+
+    assert_that(json.loads(stream.getvalue()), has_entries(Stack=contains_string("Stack (most recent call last)")))
+
+
+def test_json_formatter_unserializable_context():
+    """The JsonFormatter should format context values that JSON can't encode as strings."""
+    with logger_stream(JsonFormatter()) as stream, logger_context({"When": datetime(2026, 1, 2)}):
+        logging.info("message")
+
+    assert_that(json.loads(stream.getvalue()), has_entries(When="2026-01-02 00:00:00"))
+
+
+def test_json_formatter_context_keeps_core_fields():
+    """The JsonFormatter should not let context keys replace the core fields."""
+    with logger_stream(JsonFormatter()) as stream, logger_context({"Level": "x"}):
+        logging.debug("message")
+
+    assert_that(json.loads(stream.getvalue()), has_entries(Level="DEBUG"))
+
+
+def test_json_formatter_none_context():
+    """The JsonFormatter should format a record whose context is None."""
+    record = logging.makeLogRecord({"msg": "message", "ctx": None})
+
+    result = json.loads(JsonFormatter().format(record))
+
+    assert_that(result, has_entries(Message="message"))
+
+
+def test_logger_time_created():
+    """Records created within logger_time should have the given time."""
+    with logger_time(1.5):
+        record = logging.makeLogRecord({})
+
+    assert_that(record.created, equal_to(1.5))
+
+
+def test_setup_logger_keeps_other_handlers():
+    """setup_logger should leave the handlers it didn't add."""
+    logger = logging.getLogger("other")
+    other = logging.NullHandler()
+    logger.addHandler(other)
+    try:
+        setup_logger(name="other")
+
+        assert_that(logger.handlers, has_item(other))
+    finally:
+        logger.handlers.clear()
+
+
+def test_setup_logger_replaces_own_handler():
+    """setup_logger should replace the handler it added before."""
+    logger = logging.getLogger("own")
+    try:
+        setup_logger(name="own")
+        setup_logger(name="own")
+
+        assert_that(logger.handlers, has_length(1))
+    finally:
+        logger.handlers.clear()

@@ -8,7 +8,7 @@ from taralog import setup_logger
 from taralog.testing.logger import LoggerHandler
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def logger_handler():
     """Logger handler fixture."""
     handler = LoggerHandler()
