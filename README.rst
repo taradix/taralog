@@ -1,17 +1,14 @@
 TaraLog
 =======
 
-Python logging with sensible defaults.
-
-.. image:: https://img.shields.io/badge/license-MIT-blue.svg
-   :target: https://github.com/taradix/taralog/blob/master/LICENSE
-   :alt: License
+.. image:: https://github.com/taradix/taralog/actions/workflows/test.yml/badge.svg
+   :target: https://github.com/taradix/taralog/actions/workflows/test.yml
+   :alt: Test
 .. image:: https://img.shields.io/pypi/v/taralog.svg
-   :target: https://pypi.python.org/pypi/taralog/
+   :target: https://pypi.org/project/taralog/
    :alt: PyPI
-.. image:: https://img.shields.io/github/issues-raw/taradix/taralog.svg
-   :target: https://github.com/taradix/taralog/issues
-   :alt: Issues
+
+Python logging library.
 
 Requirements
 ------------
@@ -32,8 +29,7 @@ To install taralog:
 Resources
 ---------
 
-- `Documentation <https://taradix.github.io/taralog/>`_
-- `Release Notes <http://github.com/taradix/taralog/blob/master/CHANGES.rst>`_
-- `Issue Tracker <http://github.com/taradix/taralog/issues>`_
-- `Source Code <http://github.com/taradix/taralog/>`_
-- `PyPi <https://pypi.org/project/taralog/>`_
+- `Release Notes <https://github.com/taradix/taralog/blob/main/CHANGES.rst>`_
+- `Issue Tracker <https://github.com/taradix/taralog/issues>`_
+- `Source Code <https://github.com/taradix/taralog/>`_
+- `PyPI <https://pypi.org/project/taralog/>`_
