@@ -762,7 +762,10 @@ source = { editable = "." }
 
 [package.optional-dependencies]
 check = [
+    { name = "coverage" },
     { name = "deptry" },
+    { name = "pyhamcrest" },
+    { name = "pytest" },
     { name = "ruff" },
 ]
 docs = [
@@ -779,9 +782,12 @@ test = [
 
 [package.metadata]
 requires-dist = [
+    { name = "coverage", marker = "extra == 'check'", specifier = ">=7.2.3,<8.0.0" },
     { name = "coverage", marker = "extra == 'test'", specifier = ">=7.2.3,<8.0.0" },
     { name = "deptry", marker = "extra == 'check'", specifier = ">=0.25.1,<1.0.0" },
+    { name = "pyhamcrest", marker = "extra == 'check'", specifier = ">=2.1.0,<3.0.0" },
     { name = "pyhamcrest", marker = "extra == 'test'", specifier = ">=2.1.0,<3.0.0" },
+    { name = "pytest", marker = "extra == 'check'", specifier = ">=9.0.0,<10.0.0" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=9.0.0,<10.0.0" },
     { name = "ruff", marker = "extra == 'check'", specifier = ">=0.15.0,<1.0.0" },
     { name = "sphinx", marker = "extra == 'docs'", specifier = ">=9.0.0,<10.0.0" },
