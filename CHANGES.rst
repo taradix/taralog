@@ -1,3 +1,8 @@
+Version 1.0.1
+-------------
+
+-   Type check with mypy.
+
 Version 1.0.0
 -------------
 

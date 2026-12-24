@@ -60,7 +60,6 @@ from argparse import Action
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
-from typing import ClassVar
 
 __all__ = [
     "DEFAULT_LEVEL",
@@ -80,8 +79,6 @@ DEFAULT_LEVEL = logging.INFO
 class LoggerFormatter(logging.Formatter):
     """Logger formatter with sensible defaults."""
 
-    converter = lambda _, t: datetime.fromtimestamp(t, UTC)
-
     def __init__(self, fmt=None, datefmt=None):
         """Initialize a formatter with default fmt and datefmt."""
         if fmt is None:
@@ -92,7 +89,7 @@ class LoggerFormatter(logging.Formatter):
 
     def formatTime(self, record, datefmt=None):
         """Format time with support for microseconds."""
-        ct = self.converter(record.created)
+        ct = datetime.fromtimestamp(record.created, UTC)
         return ct.strftime(datefmt)
 
     def formatMessage(self, record):
@@ -173,9 +170,9 @@ class LoggerLevelAction(Action):
     Return a numeric value for the log level.
     """
 
-    choices: ClassVar[list[str]] = ["debug", "info", "warning", "error", "critical"]
-    default: ClassVar[int] = DEFAULT_LEVEL
-    metavar: ClassVar[str] = "LEVEL"
+    choices: tuple[str, ...] = ("debug", "info", "warning", "error", "critical")
+    default: int = DEFAULT_LEVEL
+    metavar: str = "LEVEL"
 
     def __init__(self, option_strings, **kwargs):
         """Initialize logger level defaults."""
