@@ -29,9 +29,9 @@ check = [
 ]
 
 docs = [
-    "sphinx>=9.0.0,<10.0.0",
-    "sphinxcontrib-log-cabinet>=1.0.1,<2.0.0",
-    "sphinx-rtd-theme>=3.1.0,<3.2.0",
+    "sphinx>=9.0.0,<10.0.0; python_version >= '3.13'",
+    "sphinxcontrib-log-cabinet>=1.0.1,<2.0.0; python_version >= '3.13'",
+    "sphinx-rtd-theme>=3.1.0,<3.2.0; python_version >= '3.13'",
 ]
 
 [project.entry-points."pytest11"]
