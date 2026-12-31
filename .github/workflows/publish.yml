@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up the environment
-        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/setup-uv-env@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
 
       - name: Build
         run: uv build
@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up the environment
-        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/setup-uv-env@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
         with:
           extras: docs,test
 
